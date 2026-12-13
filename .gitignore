@@ -1,0 +1,23 @@
+# ── Data: ignore everything except READMEs ─────────────────────
+data/**
+!data/**/
+!data/**/README.md
+
+# ── Outputs: query results, reports (may contain owner names) ──
+outputs/
+
+# ── Secrets ────────────────────────────────────────────────────
+.env
+
+# ── SQL scratchpad: always half-finished ───────────────────────
+sql/scratch/scratchpad.sql
+
+# ── Python ─────────────────────────────────────────────────────
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# ── Jupyter ────────────────────────────────────────────────────
+.ipynb_checkpoints/
