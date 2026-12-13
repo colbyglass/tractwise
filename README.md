@@ -1,4 +1,6 @@
-NC real estate development analytics tool, built as the boot.dev capstone.
+## Tractwise
+
+A NC real estate development analytics tool, built as the boot.dev capstone.
 
 Status: Project 0 in progress, Nash County
 
