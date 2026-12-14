@@ -2,6 +2,7 @@
 data/**
 !data/**/
 !data/**/README.md
+!data/reference/**
 
 # ── Outputs: query results, reports (may contain owner names) ──
 outputs/

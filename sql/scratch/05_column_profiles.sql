@@ -52,7 +52,7 @@ WHERE saledate IS NULL
 GROUP BY salecode
 ORDER BY COUNT(*) DESC;
 
--- count of suspisious dates
+-- count of suspicious dates
 -- 2026-12-13: placeholder_1900 → 662, before_1950 → 702, future → 2
 SELECT COUNT(*) FILTER (WHERE saledate = DATE '1900-01-01')  AS placeholder_1900,
        COUNT(*) FILTER (WHERE saledate < DATE '1950-01-01')  AS before_1950,

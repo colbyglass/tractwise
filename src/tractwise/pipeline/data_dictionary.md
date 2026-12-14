@@ -48,12 +48,14 @@
 - Prices tied to deed stamps (e.g. 99-Deed Stamps) are upper bounds (stamps × 500)
 - $0 sales with a sale date exist (e.g. multi-parcel and low-stamp codes)
 - The county uses ? to mean "unknown," the same as in landtype for salecodes
-- A "valid" sale with a $0 price is a contradiction. These are probably old records whose price was never entered. The rule for comps has to be "keep code AND saleprice > 0," not the code alone
 - salecode: 24 code-label values. Dated rows plus undated rows = 56,392, which matches the parcel count
 - Blank and ? salecodes appear only on rows with no saledate
 - 0-Valid (the assessor's qualified-sale flag) is last used 2025-07-21, probably the end of the 2027 revaluation's study period. 46% of its sales are $0.
 - saledate has 1900-01-01 placeholders and future-dated typos (2028)
 - Codes 4 (Date Outside Study Period) and 17 (Date Outside of Study Period) are separate codes with nearly identical labels
+- 662 saledates are the 1900-01-01 placeholder; 2 future dates (359831, 028760)
+- Sale prices are mostly $0 before 2000 (prices weren't recorded); reliable from about 2010
+- Since 2023: 6,257 priced 99-Deed Stamps and 220 0-Valid sales
 
 ### Values
 - asmnt_yr = 2027; values appear to be revaluation values (source table PARCELS_REVAL)
@@ -112,7 +114,6 @@
 - bldg_type: '0' → NULL
 - gis_parid = '000000' → NULL
 - succeed_by = 0 → NULL
-- salecode: ? → NULL
 - salecode → sale_code (int, split_part(salecode, '-', 1)::int) in sales; labels live in sale_codes. ? → NULL
 - saledate 1900-01-01 → NULL; saledate > load date → NULL
 

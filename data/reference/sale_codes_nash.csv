@@ -1,0 +1,24 @@
+county,code,label,use_for_comps,note
+nash,0,Valid,keep,Assessor-qualified market sale; last used 2025-07; 220 priced sales since 2023; most pre-2000 prices are $0 so require price > 0
+nash,1,Old Code,exclude,Legacy code from an older coding system; no sales since 2013
+nash,2,3 + Parcels,exclude,Multi-parcel sale; price covers the whole deal not this parcel; 1835 priced sales since 2023; stretch: derive $/lot by grouping on deed
+nash,3,$6 > in Excise Stamps,exclude,Excise stamps of $6 or less so price is $3000 or less; nominal transfer; 97% are $0
+nash,4,Date Outside Study Period,exclude,Sale date outside the assessor's revaluation study period; may be a valid sale but none since 2021
+nash,5,Family Relation Sale,exclude,Sale between relatives; not arm's length; 85% are $0
+nash,6,Conveying Fractional Interest,exclude,Only a partial ownership share sold; price is not for the whole parcel
+nash,7,Life Estate,exclude,Life estate transfer (seller keeps lifetime use); price does not reflect full ownership; 96% are $0
+nash,8,Grantor is Deed Holder,exclude,Likely a lender or trustee conveying (such as a deed in lieu of foreclosure); not a market sale; 2 sales
+nash,9,"Government, PU, Lending Inst or Relo",exclude,Government or public utility party or bank-owned or relocation-company sale; not a typical market sale
+nash,10,Cemetery Lot or Exempt Property,exclude,Cemetery lot or tax-exempt property; not a market comp
+nash,11,"Church, Lodge, Educational or Fraternal",exclude,Church or lodge or school or fraternal group as a party; non-market buyer or seller
+nash,12,?,exclude,Meaning unknown (county label is ?); 12 sales all from 1996 to 1999
+nash,14,"Minerals, Timber or Mine",exclude,Price includes mineral or timber rights or a mine; not land value alone
+nash,15,Includes Personal Property,exclude,Price includes personal property such as furniture or equipment so it overstates the real estate value
+nash,16,Forced Sale or Auction,exclude,Foreclosure or auction or other forced sale; usually below market; 65 priced sales since 2023
+nash,17,Date Outside of Study Period,exclude,Same meaning as code 4 but a separate code; 16 sales none since 2017
+nash,18,Includes Real Property or a Loan Assumpt,exclude,Label truncated in source; price includes other real property or an assumed loan so it does not match this parcel
+nash,19,Change After Sale,exclude,Parcel changed after the sale (often a house built on a lot) so the record does not match what sold; none since 2021; possible lot comps if lookback is extended
+nash,20,RP Not Identified on Tax Records,exclude,Sold real property could not be matched to a tax record; 2 sales
+nash,21,Deed Amount > Sale Amount,exclude,Deed amount is higher than the actual price so the recorded price is overstated; 3 sales
+nash,22,Other,exclude,Unspecified other reason; 3048 sales but only 8 since 2023; last used 2023-12
+nash,99,Deed Stamps,keep,Price derived from excise stamps (stamps x 500) so up to $499 high; 6257 priced sales since 2023; main comps pool; require price > 0
