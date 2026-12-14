@@ -1,3 +1,8 @@
+-- =======================================================================
+-- Decimal checks: checks for decimals and nonzero fractions in data that 
+-- was provided in the Column_Definitions.txt labeled "numeric" or "float"
+-- =======================================================================
+
 -- c_sqft: decimal check
 -- 2026-12-13: has_point = 0, nonzero_fraction = 0
 SELECT
