@@ -1,3 +1,7 @@
+-- DRAFT: type decisions only. Not meant to be run.
+-- Final tables (parcels, sales, lookups) are designed in Project 0 step 4.
+
+-- Column type decisions (from the tax file)
 CREATE TABLE scratch.taxdata (
     TAX_PARID TEXT,
     TAX_PIN TEXT,
@@ -76,4 +80,27 @@ CREATE TABLE scratch.taxdata (
     DOGS TEXT,
     SOLIDWASTE TEXT,
     RECYCLE TEXT
+);
+
+-- Planned lookup table
+CREATE TABLE sale_codes (
+    county         text    NOT NULL,
+    code           int     NOT NULL,
+    label          text    NOT NULL,
+    use_for_comps  text    NOT NULL
+                   CHECK (use_for_comps IN ('keep', 'exclude', 'review')),
+    note           text,
+    PRIMARY KEY (county, code)
+);
+
+-- Planned sales table (design not final: Project 0 step 4)
+CREATE TABLE sales (
+    county     text           NOT NULL,
+    tax_parid  text           NOT NULL,
+    saledate   date,
+    saleprice  numeric(12,2),
+    sale_code  int,
+    deedbook   text,
+    deedpage   text,
+    FOREIGN KEY (county, sale_code) REFERENCES sale_codes (county, code)
 );

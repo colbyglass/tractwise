@@ -1,0 +1,1 @@
+Hand-written seed files (not downloaded). sale_codes_nash.csv: Nash County sale codes and comps decisions, from the 2026-12-13 salecode profile.

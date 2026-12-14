@@ -47,6 +47,13 @@
   the county's own sale validity classification
 - Prices tied to deed stamps (e.g. 99-Deed Stamps) are upper bounds (stamps × 500)
 - $0 sales with a sale date exist (e.g. multi-parcel and low-stamp codes)
+- The county uses ? to mean "unknown," the same as in landtype for salecodes
+- A "valid" sale with a $0 price is a contradiction. These are probably old records whose price was never entered. The rule for comps has to be "keep code AND saleprice > 0," not the code alone
+- salecode: 24 code-label values. Dated rows plus undated rows = 56,392, which matches the parcel count
+- Blank and ? salecodes appear only on rows with no saledate
+- 0-Valid (the assessor's qualified-sale flag) is last used 2025-07-21, probably the end of the 2027 revaluation's study period. 46% of its sales are $0.
+- saledate has 1900-01-01 placeholders and future-dated typos (2028)
+- Codes 4 (Date Outside Study Period) and 17 (Date Outside of Study Period) are separate codes with nearly identical labels
 
 ### Values
 - asmnt_yr = 2027; values appear to be revaluation values (source table PARCELS_REVAL)
@@ -88,6 +95,11 @@
 - tax_pin kept as a lookup field only; no joins on PINs; gis_pin dropped
 - PIN lookup strips all trailing letters before matching; can return a short "pick one" list
 - Deferral flag = deferd_val > 0
+- Project 1 arm's-length filter: sale_code IN (0, 99) AND saleprice > 0 AND saledate IS NOT NULL. All other codes excluded; 19, 22, 4 and 17 have no meaningful recent sales
+- Sale codes are per county: sale_codes is keyed on (county, code)
+- Unknown codes found during a load are inserted as review with a warning
+- sale_codes.label is the county's text, copied exactly (including truncation); note holds our reasoning
+- County identifiers are lowercase (nash)
 
 ## Cleaning rules (proposed)
 - Empty strings → NULL, all columns (already true after the CSV load; kept as a safeguard)
@@ -100,9 +112,13 @@
 - bldg_type: '0' → NULL
 - gis_parid = '000000' → NULL
 - succeed_by = 0 → NULL
+- salecode: ? → NULL
+- salecode → sale_code (int, split_part(salecode, '-', 1)::int) in sales; labels live in sale_codes. ? → NULL
+- saledate 1900-01-01 → NULL; saledate > load date → NULL
 
 ## Open questions
-- What does each salecode mean, and how many sales have each? (Project 1's filter)
+- Stretch: group 2-3 + Parcels sales by deed to derive $/lot. Does the county repeat the full price on each parcel?
+- Optional: confirm 359831's real sale date from its deed
 - Sales history: is County Desk usable in a public repo (terms of use)? Does the county's
   Historic folder hold older sales snapshots?
 - Rerun the column checks on PARCELSPRODUCT, now the main source (zeros as placeholders,
@@ -113,3 +129,7 @@
 - landwidth: what are the 11 values with real fractions?
 - What's in NONPARCELSPRODUCT?
 - What do the non-'U' PIN suffix letters mean? (low priority)
+- Primary key for sales once multiple sales per parcel are possible (also needed for safe reruns)
+- parcels table: primary key (county, tax_parid)?
+- Recheck the type decisions against parcelsproduct's columns
+- Confirm Nash County's official sale code definitions (especially code 8)
