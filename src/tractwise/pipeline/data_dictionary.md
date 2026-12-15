@@ -103,7 +103,7 @@
 - Bulk deeds can include common-area parcels, which slightly lowers the per-lot price
 
 ## Decisions
-- Join key between files: tax_parid
+- parcels primary key: (county, tax_parid). sales references parcels and sale_codes
 - parcels table built from PARCELSPRODUCT (attributes and geometry); 56,275 rows
 - Excluded from parcels: all 117 polygons with no tax_parid
 - TaxDataFile kept as a cross-check; its 60 records without polygons are excluded for now
@@ -128,7 +128,10 @@
 - Lot comps are priced per deed: group by deedbook/deedpage, total price ÷ parcel count. Bulk deals (more than 1 parcel) and single-lot sales are reported separately
 - Deed grouping comes first for all kept sales: deeds with more than one parcel become one deal row (total price, parcel count, price per parcel) and are excluded from per-parcel comps. The parcel count includes all parcel types still showing the deed
 - All text columns are text, not varchar(n); source field widths aren't carried over
-- Dropped from parcels: gid, gis_parid, gis_pin (already), shape_leng, shape_area, c_user, edit_user, created_by, status, succeed_by, is_contain, feat_key, c_date. Kept: geom, gis_notes, edit_date
+- Dropped from parcels: gid, gis_parid, gis_pin (already), shape_leng, shape_area, c_user, edit_user, created_by, status, succeed_by, is_contain, feat_key, c_date
+- Kept: every other PARCELSPRODUCT column (70) plus county; the full list with types is the parcels table in sql/schema/draft_typed_tables.sql. Sale columns (deedbook, deedpage, saledate, saleprice, salecode) move to sales
+- nbhd is a candidate comps similarity filter; tax_city a hint for zoning jurisdiction; datadate is the parcel layer date for the report
+- Spatial index on parcels.geom (GiST)
 
 ## Cleaning rules (proposed)
 - Empty strings → NULL, all columns (already true after the CSV load; kept as a safeguard)
