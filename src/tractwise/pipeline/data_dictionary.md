@@ -47,11 +47,10 @@
   the county's own sale validity classification
 - Prices tied to deed stamps (e.g. 99-Deed Stamps) are upper bounds (stamps × 500)
 - $0 sales with a sale date exist (e.g. multi-parcel and low-stamp codes)
-- The county uses ? to mean "unknown," the same as in landtype for salecodes
+- salecode uses ? to mean "unknown," the same as landtype
 - salecode: 24 code-label values. Dated rows plus undated rows = 56,392, which matches the parcel count
 - Blank and ? salecodes appear only on rows with no saledate
 - 0-Valid (the assessor's qualified-sale flag) is last used 2025-07-21, probably the end of the 2027 revaluation's study period. 46% of its sales are $0.
-- saledate has 1900-01-01 placeholders and future-dated typos (2028)
 - Codes 4 (Date Outside Study Period) and 17 (Date Outside of Study Period) are separate codes with nearly identical labels
 - 662 saledates are the 1900-01-01 placeholder; 2 future dates (359831, 028760)
 - Sale prices are mostly $0 before 2000 (prices weren't recorded); reliable from about 2010
@@ -62,6 +61,7 @@
 - Bulk deals about $20k–$56k per lot; small deals $35k–$150k per lot
 - Every multi-lot deed shows one price and one code on all its parcels
 - Bulk deeds include parcels that are no longer vacant (Hunter Hill: 154 parcels, 27 now with houses still showing the bulk price), and sometimes a vacant parcel without a subdivision name (probably a common area)
+- Recent kept land prices: vacant acreage outside subdivisions $80,000 median ($15.9k/ac); agricultural $325,000 ($8.2k/ac); infill lots about $22–27k
 
 ### Values
 - asmnt_yr = 2027; values appear to be revaluation values (source table PARCELS_REVAL)
@@ -103,7 +103,7 @@
 - Bulk deeds can include common-area parcels, which slightly lowers the per-lot price
 
 ## Decisions
-- Key: tax_parid
+- Join key between files: tax_parid
 - parcels table built from PARCELSPRODUCT (attributes and geometry); 56,275 rows
 - Excluded from parcels: all 117 polygons with no tax_parid
 - TaxDataFile kept as a cross-check; its 60 records without polygons are excluded for now
@@ -122,14 +122,13 @@
 - sale_codes.label is the county's text, copied exactly (including truncation); note holds our reasoning
 - County identifiers are lowercase (nash)
 - proptype is the land-use field for Project 1 comp groups: D → homes; V and A → land; C, E, I → not used
-- Finished lots can't be identified from proptype alone (pending the vacant-parcel profile)
 - Comp groups (proposed): lot = vacant in a subdivision; land = vacant or agricultural, Acreage, not in a subdivision; infill = vacant Front Foot or Gross not in a subdivision, kept separate
 - lndusecode is not used for land use; deferd_val > 0 stays the present-use flag
 - Home comps: D-Dwelling with r_yr_built ≤ the sale year. Sales with the house built after the sale year go to the lot pool
 - Lot comps are priced per deed: group by deedbook/deedpage, total price ÷ parcel count. Bulk deals (more than 1 parcel) and single-lot sales are reported separately
 - Deed grouping comes first for all kept sales: deeds with more than one parcel become one deal row (total price, parcel count, price per parcel) and are excluded from per-parcel comps. The parcel count includes all parcel types still showing the deed
 - All text columns are text, not varchar(n); source field widths aren't carried over
-- Dropped from parcels: gid, gis_parid, gis_pin (already), shape_leng, shape_area, c_user, edit_user, created_by, status, succeed_by, is_contain, feat_key, c_date. Kept: geom, gis_notes, edit_date, 
+- Dropped from parcels: gid, gis_parid, gis_pin (already), shape_leng, shape_area, c_user, edit_user, created_by, status, succeed_by, is_contain, feat_key, c_date. Kept: geom, gis_notes, edit_date
 
 ## Cleaning rules (proposed)
 - Empty strings → NULL, all columns (already true after the CSV load; kept as a safeguard)
@@ -145,12 +144,11 @@
 - saledate 1900-01-01 → NULL; saledate > load date → NULL
 
 ## Open questions
-- Stretch: group 2-3 + Parcels sales by deed to derive $/lot. Does the county repeat the full price on each parcel?
+- Stretch: include code 2 sales through deed grouping?
 - Optional: confirm 359831's real sale date from its deed
 - Sales history: is County Desk usable in a public repo (terms of use)? Does the county's
   Historic folder hold older sales snapshots?
-- Rerun the column checks on PARCELSPRODUCT, now the main source (zeros as placeholders,
-  landtype '?', bldg_type '0', blank lndusecode)
+- Rerun on PARCELSPRODUCT: zeros as placeholders, landtype '?', bldg_type '0'
 - Do deedacres and gis_acres ever differ?
 - landwidth: what are the 11 values with real fractions?
 - What's in NONPARCELSPRODUCT?
@@ -159,7 +157,6 @@
 - parcels table: primary key (county, tax_parid)?
 - Confirm Nash County's official sale code definitions (especially code 8)
 - What's in O-Other?
-- How to identify finished lots among V-Vacant parcels
 - Present-use rollback rule: confirm with the Nash tax office for the report flag
 - How many parcels was each bulk deed really for? (Full parcel count query; County Desk history; Register of Deeds for a few large deeds.)
 - Identify common-area parcels in bulk deeds (no subdivname? owner name like an HOA? small or odd shapes?)

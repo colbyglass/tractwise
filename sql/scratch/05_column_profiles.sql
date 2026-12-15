@@ -172,16 +172,16 @@ FROM scratch.parcelsproduct
 WHERE proptype = 'V-Vacant'
 GROUP BY landtype, in_subdivision
 ORDER BY parcels DESC;
---    landtype    | in_subdivision | parcels |    median_acres   --   
--- ---------------+----------------+---------+--------------------- --
---  A-Acreage     | f              |    4883 |  2.505933446564953-- 6
---  F-Front Foot  | f              |    2177 |   0.24044008640637-- 8
---  G-Gross       | t              |    1325 |  0.495794790018213-- 5
---  A-Acreage     | t              |     683 |   1.20083144476032-- 6
---  G-Gross       | f              |     611 | 0.2479366155451402-- 4
---  F-Front Foot  | t              |      84 | 0.2169681775094254-- 6
---  S-Square Foot | f              |      24 |  0.850532659421084-- 2
---  S-Square Foot | t              |       6 |     2.006897665703-- 3
+--    landtype    | in_subdivision | parcels |    median_acres     
+-- ---------------+----------------+---------+---------------------
+--  A-Acreage     | f              |    4883 |  2.5059334465649536
+--  F-Front Foot  | f              |    2177 |   0.240440086406378
+--  G-Gross       | t              |    1325 |  0.4957947900182135
+--  A-Acreage     | t              |     683 |   1.200831444760326
+--  G-Gross       | f              |     611 | 0.24793661554514024
+--  F-Front Foot  | t              |      84 | 0.21696817750942546
+--  S-Square Foot | f              |      24 |  0.8505326594210842
+--  S-Square Foot | t              |       6 |     2.0068976657033
 
 -- checks what lndusecode holds on agricultural parcels
 -- 2026-12-14: run, results below
@@ -196,7 +196,7 @@ ORDER BY COUNT(*) DESC;
 --             |    45
 
 -- checks land and lot sales by group, with prices
--- 2026-12-14: to run
+-- 2026-12-14: run, results below
 SELECT proptype,
        landtype,
        NULLIF(btrim(subdivname), '') IS NOT NULL                    AS in_subdivision,
@@ -347,18 +347,17 @@ ORDER BY all_parcels DESC;
 
 -- whole number and story heights
 -- 2026-12-14: run, results below
-SELECT status,
-       COUNT(*)                                           AS parcels,
-       COUNT(*) FILTER (WHERE succeed_by IS NOT NULL
-                          AND succeed_by <> 0)            AS has_successor,
-       COUNT(*) FILTER (WHERE is_contain <> 0)            AS is_contain_nonzero,
-       COUNT(*) FILTER (WHERE tax_parid IS NULL)          AS no_tax_parid
-FROM scratch.parcelsproduct
-GROUP BY status
-ORDER BY parcels DESC;
--- r_sqft_frac | c_sqft_frac | landwidth2_frac | feat_key_frac | succeed_by_frac | story_finer_than_tenth 
----------------+-------------+-----------------+---------------+-----------------+------------------------
---           0 |           0 |               0 |             0 |               0 |                      0
+SELECT COUNT(*) FILTER (WHERE r_sqft     <> trunc(r_sqft))      AS r_sqft_frac,
+       COUNT(*) FILTER (WHERE c_sqft     <> trunc(c_sqft))      AS c_sqft_frac,
+       COUNT(*) FILTER (WHERE landwidth2 <> trunc(landwidth2))  AS landwidth2_frac,
+       COUNT(*) FILTER (WHERE feat_key   <> trunc(feat_key))    AS feat_key_frac,
+       COUNT(*) FILTER (WHERE succeed_by <> trunc(succeed_by))  AS succeed_by_frac,
+       COUNT(*) FILTER (WHERE r_story_ht::numeric
+                           <> round(r_story_ht::numeric, 1))    AS story_finer_than_tenth
+FROM scratch.parcelsproduct;
+--  r_sqft_frac | c_sqft_frac | landwidth2_frac | feat_key_frac | succeed_by_frac | story_finer_than_tenth 
+-- -------------+-------------+-----------------+---------------+-----------------+------------------------
+--            0 |           0 |               0 |             0 |               0 |                      0
 
 -- lifecycle fields
 -- 2026-12-14: run, results below
