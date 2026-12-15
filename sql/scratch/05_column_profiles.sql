@@ -342,3 +342,35 @@ ORDER BY all_parcels DESC;
 --  3310     | 421      |           3 |            2 |               1 |              1
 --  3295     | 232      |           2 |            2 |               1 |              1
 --  3421     | 528      |           2 |            2 |               1 |              1
+
+-- === type recheck (parcelsproduct) ===
+
+-- whole number and story heights
+-- 2026-12-14: run, results below
+SELECT status,
+       COUNT(*)                                           AS parcels,
+       COUNT(*) FILTER (WHERE succeed_by IS NOT NULL
+                          AND succeed_by <> 0)            AS has_successor,
+       COUNT(*) FILTER (WHERE is_contain <> 0)            AS is_contain_nonzero,
+       COUNT(*) FILTER (WHERE tax_parid IS NULL)          AS no_tax_parid
+FROM scratch.parcelsproduct
+GROUP BY status
+ORDER BY parcels DESC;
+-- r_sqft_frac | c_sqft_frac | landwidth2_frac | feat_key_frac | succeed_by_frac | story_finer_than_tenth 
+---------------+-------------+-----------------+---------------+-----------------+------------------------
+--           0 |           0 |               0 |             0 |               0 |                      0
+
+-- lifecycle fields
+-- 2026-12-14: run, results below
+SELECT status,
+       COUNT(*)                                           AS parcels,
+       COUNT(*) FILTER (WHERE succeed_by IS NOT NULL
+                          AND succeed_by <> 0)            AS has_successor,
+       COUNT(*) FILTER (WHERE is_contain <> 0)            AS is_contain_nonzero,
+       COUNT(*) FILTER (WHERE tax_parid IS NULL)          AS no_tax_parid
+FROM scratch.parcelsproduct
+GROUP BY status
+ORDER BY parcels DESC;
+--  status | parcels | has_successor | is_contain_nonzero | no_tax_parid 
+-- --------+---------+---------------+--------------------+--------------
+--         |   56392 |             0 |                  0 |          117

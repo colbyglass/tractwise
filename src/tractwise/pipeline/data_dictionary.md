@@ -90,6 +90,10 @@
 - Text values can have trailing spaces (legal1)
 - Dates in TaxDataFile are MM/DD/YYYY text
 - GIS_NOTES is cut to 254 characters in the shapefile (2,500 in the county database)
+- PARCELSPRODUCT has every TaxDataFile column plus 16 GIS columns (gid, gis_parid, gis_pin, gis_notes, is_contain, feat_key, status, succeed_by, c_user, c_date, edit_user, edit_date, created_by, shape_leng, shape_area, geom)
+- PARCELSPRODUCT dates (saledate, datadate) load as real dates; text widths are DBF field widths
+- PARCELSPRODUCT: r_sqft, c_sqft and landwidth2 are whole numbers; r_story_ht has no values finer than tenths
+- status is blank, succeed_by has no successors and is_contain is 0 on all parcels: the county doesn't use them in the published file
 
 ## Known limitations
 - A parcel straddling the county line appears in Nash data only as an unidentified piece.
@@ -107,8 +111,8 @@
 - Acreage calculated from geometry: ST_Area(geom) / 43560; deed acres kept for the report header
 - IDs, codes, PINs and book/page numbers stay text
 - Money columns: numeric(12,2), even where the source uses float
-- Integer columns: c_sqft, r_sqft, landdepth, landdepth2, landwidth2 (cast through numeric)
-- Numeric columns: deedacres, gis_acres, landwidth; r_story_ht precision pending
+- Integer columns: c_sqft, r_sqft, landdepth, landdepth2, landwidth2 (confirmed on both files)
+- Numeric columns: deedacres, gis_acres, landwidth; r_story_ht: numeric(3,1)
 - tax_pin kept as a lookup field only; no joins on PINs; gis_pin dropped
 - PIN lookup strips all trailing letters before matching; can return a short "pick one" list
 - Deferral flag = deferd_val > 0
@@ -124,18 +128,19 @@
 - Home comps: D-Dwelling with r_yr_built ≤ the sale year. Sales with the house built after the sale year go to the lot pool
 - Lot comps are priced per deed: group by deedbook/deedpage, total price ÷ parcel count. Bulk deals (more than 1 parcel) and single-lot sales are reported separately
 - Deed grouping comes first for all kept sales: deeds with more than one parcel become one deal row (total price, parcel count, price per parcel) and are excluded from per-parcel comps. The parcel count includes all parcel types still showing the deed
+- All text columns are text, not varchar(n); source field widths aren't carried over
+- Dropped from parcels: gid, gis_parid, gis_pin (already), shape_leng, shape_area, c_user, edit_user, created_by, status, succeed_by, is_contain, feat_key, c_date. Kept: geom, gis_notes, edit_date, 
 
 ## Cleaning rules (proposed)
 - Empty strings → NULL, all columns (already true after the CSV load; kept as a safeguard)
 - Text columns: trim leading/trailing spaces
 - Years: 0 → NULL
 - saleprice: 0 with a saledate stays 0 (a $0 deed); 0 with no saledate → NULL
-- Dates (TaxDataFile): MM/DD/YYYY text → to_date(col, 'MM/DD/YYYY')
+- Dates (TaxDataFile only): MM/DD/YYYY text → to_date. PARCELSPRODUCT dates are already typed
 - ml_c_st_z: drop the trailing "-" when there's no ZIP+4
 - landtype: ? → NULL
 - bldg_type: '0' → NULL
 - gis_parid = '000000' → NULL
-- succeed_by = 0 → NULL
 - salecode → sale_code (int, split_part(salecode, '-', 1)::int) in sales; labels live in sale_codes. ? → NULL
 - saledate 1900-01-01 → NULL; saledate > load date → NULL
 
@@ -147,13 +152,11 @@
 - Rerun the column checks on PARCELSPRODUCT, now the main source (zeros as placeholders,
   landtype '?', bldg_type '0', blank lndusecode)
 - Do deedacres and gis_acres ever differ?
-- r_story_ht: are there quarter stories (numeric(3,1) or numeric(4,2))?
 - landwidth: what are the 11 values with real fractions?
 - What's in NONPARCELSPRODUCT?
 - What do the non-'U' PIN suffix letters mean? (low priority)
 - Primary key for sales once multiple sales per parcel are possible (also needed for safe reruns)
 - parcels table: primary key (county, tax_parid)?
-- Recheck the type decisions against parcelsproduct's columns
 - Confirm Nash County's official sale code definitions (especially code 8)
 - What's in O-Other?
 - How to identify finished lots among V-Vacant parcels
