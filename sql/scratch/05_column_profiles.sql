@@ -3,7 +3,7 @@
 -- =========================================================================
 
 
--- === Step 1: salecode ===
+-- === salecode ===
 
 -- salecode: codes, counts, $0 sales, date range per code
 -- 2026-12-13: run, results below
@@ -122,3 +122,223 @@ ORDER BY sales DESC;
 
 -- === proptype / lndusecode ===
 
+-- property-type profile for telling properties apart
+-- 2026-12-14: run, results below
+SELECT proptype,
+       COUNT(*)                                                       AS parcels,
+       COUNT(*) FILTER (WHERE NULLIF(btrim(lndusecode), '') IS NULL)  AS no_landuse
+FROM scratch.parcelsproduct
+GROUP BY proptype
+ORDER BY parcels DESC;
+--     proptype    | parcels | no_landuse 
+-- ----------------+---------+------------
+--  D-Dwelling     |   35011 |      34926
+--  V-Vacant       |    9793 |       9615
+--  A-Agricultural |    4090 |         45
+--  O-Other        |    2805 |       2747
+--  C-Commercial   |    2475 |       2475
+--  E-Exempt       |    2100 |       2100
+--                 |     117 |        117
+--  I-Industrial   |       1 |          1
+
+-- checks how many comps does each type actually have
+-- 2026-12-14: run, results below
+SELECT proptype,
+       COUNT(*) AS kept_sales
+FROM scratch.parcelsproduct
+WHERE salecode IN ('0-Valid', '99-Deed Stamps')
+  AND saleprice > 0
+  AND saledate >= DATE '2023-01-01'
+  AND saledate <= CURRENT_DATE
+GROUP BY proptype
+ORDER BY kept_sales DESC;
+--     proptype    | kept_sales 
+-- ----------------+------------
+--  D-Dwelling     |       5025
+--  V-Vacant       |       1014
+--  C-Commercial   |        217
+--  O-Other        |        108
+--  A-Agricultural |        101
+--  E-Exempt       |         12
+
+-- check for if you can tell lots from land in vacant parcels
+-- 2026-12-14: run, results below
+SELECT landtype,
+       NULLIF(btrim(subdivname), '') IS NOT NULL                  AS in_subdivision,
+       COUNT(*)                                                   AS parcels,
+       percentile_cont(0.5) WITHIN GROUP
+           (ORDER BY ST_Area(geom) / 43560)                       AS median_acres
+FROM scratch.parcelsproduct
+WHERE proptype = 'V-Vacant'
+GROUP BY landtype, in_subdivision
+ORDER BY parcels DESC;
+--    landtype    | in_subdivision | parcels |    median_acres   --   
+-- ---------------+----------------+---------+--------------------- --
+--  A-Acreage     | f              |    4883 |  2.505933446564953-- 6
+--  F-Front Foot  | f              |    2177 |   0.24044008640637-- 8
+--  G-Gross       | t              |    1325 |  0.495794790018213-- 5
+--  A-Acreage     | t              |     683 |   1.20083144476032-- 6
+--  G-Gross       | f              |     611 | 0.2479366155451402-- 4
+--  F-Front Foot  | t              |      84 | 0.2169681775094254-- 6
+--  S-Square Foot | f              |      24 |  0.850532659421084-- 2
+--  S-Square Foot | t              |       6 |     2.006897665703-- 3
+
+-- checks what lndusecode holds on agricultural parcels
+-- 2026-12-14: run, results below
+SELECT lndusecode, COUNT(*)
+FROM scratch.parcelsproduct
+WHERE proptype = 'A-Agricultural'
+GROUP BY lndusecode
+ORDER BY COUNT(*) DESC;
+--  lndusecode | count 
+-- ------------+-------
+--  U          |  4045
+--             |    45
+
+-- checks land and lot sales by group, with prices
+-- 2026-12-14: to run
+SELECT proptype,
+       landtype,
+       NULLIF(btrim(subdivname), '') IS NOT NULL                    AS in_subdivision,
+       COUNT(*)                                                     AS kept_sales,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY saleprice)       AS median_price,
+       percentile_cont(0.5) WITHIN GROUP
+           (ORDER BY saleprice / NULLIF(ST_Area(geom) / 43560, 0))  AS median_per_acre
+FROM scratch.parcelsproduct
+WHERE proptype IN ('V-Vacant', 'A-Agricultural')
+  AND salecode IN ('0-Valid', '99-Deed Stamps')
+  AND saleprice > 0
+  AND saledate >= DATE '2023-01-01'
+  AND saledate <= CURRENT_DATE
+GROUP BY 1, 2, 3
+ORDER BY kept_sales DESC;
+--     proptype    |   landtype    | in_subdivision | kept_sales | median_price |  median_per_acre   
+-- ----------------+---------------+----------------+------------+--------------+--------------------
+--  V-Vacant       | A-Acreage     | f              |        380 |        80000 | 15901.952349175313
+--  V-Vacant       | G-Gross       | t              |        343 |       900000 | 1298271.2434611653
+--  V-Vacant       | A-Acreage     | t              |        163 |       387500 |  243394.0490667397
+--  A-Agricultural | A-Acreage     | f              |         99 |       325000 |  8222.536450615891
+--  V-Vacant       | F-Front Foot  | f              |         78 |        22250 |  64888.62315483696
+--  V-Vacant       | G-Gross       | f              |         43 |        26500 |  69264.84203498391
+--  V-Vacant       | F-Front Foot  | t              |          4 |       153500 |  763299.8104243189
+--  V-Vacant       | S-Square Foot | f              |          3 |       214000 | 244441.93073315697
+--  A-Agricultural | A-Acreage     | t              |          2 |       203000 | 18086.605484995118
+
+-- checks home sales that were really lot sales
+-- 2026-12-14: run, results below
+SELECT COUNT(*)                                                          AS kept_home_sales,
+       COUNT(*) FILTER (WHERE r_yr_built >= EXTRACT(YEAR FROM saledate)) AS built_in_or_after_sale_year
+FROM scratch.parcelsproduct
+WHERE proptype = 'D-Dwelling'
+  AND salecode IN ('0-Valid', '99-Deed Stamps')
+  AND saleprice > 0
+  AND saledate >= DATE '2023-01-01'
+  AND saledate <= CURRENT_DATE;
+--  kept_home_sales | built_in_or_after_sale_year 
+-- -----------------+-----------------------------
+--             5025 |                        1016
+
+-- splits previous query by timing
+-- 2026-12-14: run, results below
+SELECT CASE
+           WHEN r_yr_built >  EXTRACT(YEAR FROM saledate) THEN 'built after sale year'
+           WHEN r_yr_built =  EXTRACT(YEAR FROM saledate) THEN 'built in sale year'
+           ELSE 'built before sale year'
+       END                                                     AS timing,
+       COUNT(*)                                                AS sales,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY saleprice)  AS median_price
+FROM scratch.parcelsproduct
+WHERE proptype = 'D-Dwelling'
+  AND salecode IN ('0-Valid', '99-Deed Stamps')
+  AND saleprice > 0
+  AND saledate >= DATE '2023-01-01'
+  AND saledate <= CURRENT_DATE
+GROUP BY timing
+ORDER BY sales DESC;
+--          timing         | sales | median_price 
+-- ------------------------+-------+--------------
+--  built before sale year |  4009 |       250000
+--  built in sale year     |   904 |       300000
+--  built after sale year  |   112 |        80000
+
+-- checks if multi-lot deals share a deed
+-- 2026-12-14: run, results below
+SELECT deedbook,
+       deedpage,
+       COUNT(*)            AS parcels,
+       MIN(saleprice)      AS min_price,
+       MAX(saleprice)      AS max_price,
+       MIN(subdivname)     AS subdivision
+FROM scratch.parcelsproduct
+WHERE proptype = 'V-Vacant'
+  AND NULLIF(btrim(subdivname), '') IS NOT NULL
+  AND salecode IN ('0-Valid', '99-Deed Stamps')
+  AND saleprice > 0
+  AND saledate >= DATE '2023-01-01'
+  AND NULLIF(btrim(deedbook), '') IS NOT NULL
+GROUP BY deedbook, deedpage
+HAVING COUNT(*) > 1
+ORDER BY parcels DESC
+LIMIT 20;
+--  deedbook | deedpage | parcels |   min_price   |   max_price   |   subdivision    
+-- ----------+----------+---------+---------------+---------------+------------------
+--  3331     | 78       |     127 | 3027500.00000 | 3027500.00000 | HUNTER HILL
+--  3399     | 825      |      48 | 900000.000000 | 900000.000000 | JUNIPER RIDGE
+--  3447     | 930      |      30 | 1693500.00000 | 1693500.00000 | AUSTIN RESERVE
+--  3442     | 927      |      28 | 387500.000000 | 387500.000000 | FOXWOOD VILLAGE
+--  3463     | 627      |      27 | 650000.000000 | 650000.000000 | FRIDAY COVE
+--  3323     | 862      |      25 | 980000.000000 | 980000.000000 | CREEKSIDE MANOR
+--  3454     | 221      |      21 | 826500.000000 | 826500.000000 | SYCAMORE LANDING
+--  3334     | 599      |      14 | 525000.000000 | 525000.000000 | SANDERS GROVE
+--  3400     | 453      |       8 | 385000.000000 | 385000.000000 | PINEVIEW MEADOWS
+--  3475     | 181      |       7 | 450000.000000 | 450000.000000 | GRIFFINS LANDING
+--  3356     | 557      |       6 | 360000.000000 | 360000.000000 | HARRISON & MAIN
+--  3310     | 928      |       5 | 749000.000000 | 749000.000000 | PEACHTREE PLACE
+--  3338     | 396      |       3 | 350000.000000 | 350000.000000 | PEACHTREE CREEK
+--  3410     | 852      |       3 | 387500.000000 | 387500.000000 | PROVIDENCE PLACE
+--  3421     | 528      |       2 | 88000.0000000 | 88000.0000000 | BYNUM POND
+--  3310     | 421      |       2 | 300000.000000 | 300000.000000 | CAITLIN FARMS
+--  3295     | 232      |       2 | 84000.0000000 | 84000.0000000 | POPLAR RUN
+
+-- checks real parcel count per deed regardless of type or code
+-- 2026-12-14: run, results below
+SELECT p.deedbook,
+       p.deedpage,
+       COUNT(*)                                          AS all_parcels,
+       COUNT(*) FILTER (WHERE p.proptype = 'V-Vacant')   AS still_vacant,
+       COUNT(DISTINCT p.saleprice)                       AS distinct_prices,
+       COUNT(DISTINCT p.salecode)                        AS distinct_codes
+FROM scratch.parcelsproduct AS p
+WHERE (p.deedbook, p.deedpage) IN (
+        SELECT deedbook, deedpage
+        FROM scratch.parcelsproduct
+        WHERE proptype = 'V-Vacant'
+          AND NULLIF(btrim(subdivname), '') IS NOT NULL
+          AND salecode IN ('0-Valid', '99-Deed Stamps')
+          AND saleprice > 0
+          AND saledate >= DATE '2023-01-01'
+          AND NULLIF(btrim(deedbook), '') IS NOT NULL
+        GROUP BY deedbook, deedpage
+        HAVING COUNT(*) > 1
+      )
+GROUP BY p.deedbook, p.deedpage
+ORDER BY all_parcels DESC;
+--  deedbook | deedpage | all_parcels | still_vacant | distinct_prices | distinct_codes 
+-- ----------+----------+-------------+--------------+-----------------+----------------
+--  3331     | 78       |         154 |          127 |               1 |              1
+--  3399     | 825      |          48 |           48 |               1 |              1
+--  3447     | 930      |          31 |           31 |               1 |              1
+--  3442     | 927      |          28 |           28 |               1 |              1
+--  3463     | 627      |          27 |           27 |               1 |              1
+--  3323     | 862      |          25 |           25 |               1 |              1
+--  3454     | 221      |          21 |           21 |               1 |              1
+--  3334     | 599      |          15 |           14 |               1 |              1
+--  3400     | 453      |          11 |            8 |               1 |              1
+--  3475     | 181      |           8 |            7 |               1 |              1
+--  3356     | 557      |           6 |            6 |               1 |              1
+--  3310     | 928      |           5 |            5 |               1 |              1
+--  3410     | 852      |           4 |            4 |               1 |              1
+--  3338     | 396      |           3 |            3 |               1 |              1
+--  3310     | 421      |           3 |            2 |               1 |              1
+--  3295     | 232      |           2 |            2 |               1 |              1
+--  3421     | 528      |           2 |            2 |               1 |              1
