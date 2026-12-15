@@ -1,5 +1,5 @@
 -- DRAFT: Project 0 step 4 table design. Not run yet; the load script will create these tables.
--- Final tables (parcels, sales, lookups) are designed in Project 0 step 4.
+-- Superseded by 01_create_tables.sql; kept as a record of type decisions
 
 -- Column type decisions (from the tax file)
 CREATE TABLE scratch.taxdata (

@@ -132,6 +132,7 @@
 - Kept: every other PARCELSPRODUCT column (70) plus county; the full list with types is the parcels table in sql/schema/draft_typed_tables.sql. Sale columns (deedbook, deedpage, saledate, saleprice, salecode) move to sales
 - nbhd is a candidate comps similarity filter; tax_city a hint for zoning jurisdiction; datadate is the parcel layer date for the report
 - Spatial index on parcels.geom (GiST)
+- Final tables live in the core schema; 01_create_tables.sql drops and rebuilds it
 
 ## Cleaning rules (proposed)
 - Empty strings → NULL, all columns (already true after the CSV load; kept as a safeguard)
@@ -157,7 +158,6 @@
 - What's in NONPARCELSPRODUCT?
 - What do the non-'U' PIN suffix letters mean? (low priority)
 - Primary key for sales once multiple sales per parcel are possible (also needed for safe reruns)
-- parcels table: primary key (county, tax_parid)?
 - Confirm Nash County's official sale code definitions (especially code 8)
 - What's in O-Other?
 - Present-use rollback rule: confirm with the Nash tax office for the report flag
