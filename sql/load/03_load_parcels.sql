@@ -1,5 +1,6 @@
--- Loads cleaned Nash parcels into core.parcels.
--- Run from the repo root, after 01_create_tables.sql and 02_load_sale_codes.sql.
+-- Loads cleaned Nash parcels into core.parcels
+-- Run from the repo root, after 01_create_tables.sql and 02_load_sale_codes.sql
+-- The load prints 8 NOTICE lines (the known invalid geometries) before repairing them
 -- Cleaning rules: src/tractwise/pipeline/data_dictionary.md
 
 INSERT INTO core.parcels (
@@ -44,8 +45,8 @@ INSERT INTO core.parcels (
     landdepth,
     landwidth2,
     landdepth2,
-    landvalue,
     -- Values
+    landvalue,
     res_b_val,
     com_b_val,
     oby_val,

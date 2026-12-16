@@ -11,3 +11,6 @@ How to build:
 - Checks: sql/checks/02_sale_codes_checks.sql
 - **psql -v ON_ERROR_STOP=1 -d tractwise -f sql/load/03_load_parcels.sql**
 - Checks: sql/checks/03_parcels_checks.sql
+- **psql -v ON_ERROR_STOP=1 -d tractwise -f sql/load/04_load_sales.sql**
+- Always rebuild in order 01 → 04 to avoid data duplication (no primary key set yet)
+- Checks: sql/checks/04_sales_checks.sql

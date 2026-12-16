@@ -102,6 +102,7 @@ solar farm lease accounts (O-Other 46, D-Dwelling 6, V-Vacant 4, C-Commercial 3,
 - Tax records for leased buildings and solar leases have no polygon of their own.
 - Per-lot prices from bulk deals can be overstated: lots resold since the deal no longer show that deed, so the parcel count is too low
 - Bulk deeds can include common-area parcels, which slightly lowers the per-lot price
+- sales has no primary key yet; rerunning 04 without rebuilding duplicates every sale
 
 ## Decisions
 - parcels primary key: (county, tax_parid). sales references parcels and sale_codes
@@ -134,6 +135,7 @@ solar farm lease accounts (O-Other 46, D-Dwelling 6, V-Vacant 4, C-Commercial 3,
 - nbhd is a candidate comps similarity filter; tax_city a hint for zoning jurisdiction; datadate is the parcel layer date for the report
 - Spatial index on parcels.geom (GiST)
 - Final tables live in the core schema; 01_create_tables.sql drops and rebuilds it
+- sales holds only rows with a usable sale date (not NULL, not 1900-01-01, not in the future); undated parcels have no sales row
 
 ## Cleaning rules (proposed)
 - Empty strings → NULL, all columns (already true after the CSV load; kept as a safeguard)
@@ -148,6 +150,7 @@ solar farm lease accounts (O-Other 46, D-Dwelling 6, V-Vacant 4, C-Commercial 3,
 - salecode → sale_code (int, split_part(salecode, '-', 1)::int) in sales; labels live in sale_codes. ? → NULL
 - saledate 1900-01-01 → NULL; saledate > load date → NULL
 - Invalid geometries: ST_Multi(ST_CollectionExtract(ST_MakeValid(geom), 3)); valid shapes are left unchanged
+- saleprice: 0 with no saledate → NULL
 
 ## Open questions
 - Stretch: include code 2 sales through deed grouping?
