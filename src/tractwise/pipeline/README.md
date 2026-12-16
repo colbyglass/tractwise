@@ -4,7 +4,10 @@ Load order: sale_codes seed → parcels → sales. Handle unknown sale codes bef
 
 How to build:
 - **psql -v ON_ERROR_STOP=1 -d tractwise -f sql/schema/01_create_tables.sql**
-- (The file runs as one transaction; it must end with COMMIT)
-- (Every table name is schema-qualified (core.); an unqualified name is created in public instead)
+- The file runs as one transaction; it must end with COMMIT
+- Every table name is schema-qualified (core.); an unqualified name is created in public instead
 - **psql -v ON_ERROR_STOP=1 -d tractwise -f sql/load/02_load_sale_codes.sql**
-- (Run from the repo root)
+- Run from the repo root
+- Checks: sql/checks/02_sale_codes_checks.sql
+- **psql -v ON_ERROR_STOP=1 -d tractwise -f sql/load/03_load_parcels.sql**
+- Checks: sql/checks/03_parcels_checks.sql

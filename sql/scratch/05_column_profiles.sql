@@ -343,10 +343,11 @@ ORDER BY all_parcels DESC;
 --  3295     | 232      |           2 |            2 |               1 |              1
 --  3421     | 528      |           2 |            2 |               1 |              1
 
+
 -- === type recheck (parcelsproduct) ===
 
 -- whole number and story heights
--- 2026-12-14: run, results below
+-- 2026-12-14: all return 0
 SELECT COUNT(*) FILTER (WHERE r_sqft     <> trunc(r_sqft))      AS r_sqft_frac,
        COUNT(*) FILTER (WHERE c_sqft     <> trunc(c_sqft))      AS c_sqft_frac,
        COUNT(*) FILTER (WHERE landwidth2 <> trunc(landwidth2))  AS landwidth2_frac,
@@ -355,9 +356,6 @@ SELECT COUNT(*) FILTER (WHERE r_sqft     <> trunc(r_sqft))      AS r_sqft_frac,
        COUNT(*) FILTER (WHERE r_story_ht::numeric
                            <> round(r_story_ht::numeric, 1))    AS story_finer_than_tenth
 FROM scratch.parcelsproduct;
---  r_sqft_frac | c_sqft_frac | landwidth2_frac | feat_key_frac | succeed_by_frac | story_finer_than_tenth 
--- -------------+-------------+-----------------+---------------+-----------------+------------------------
---            0 |           0 |               0 |             0 |               0 |                      0
 
 -- lifecycle fields
 -- 2026-12-14: run, results below
@@ -373,3 +371,36 @@ ORDER BY parcels DESC;
 --  status | parcels | has_successor | is_contain_nonzero | no_tax_parid 
 -- --------+---------+---------------+--------------------+--------------
 --         |   56392 |             0 |                  0 |          117
+
+
+-- === geometry validity ===
+
+-- invalid geometries
+-- 2026-12-15: parcels 56275, invalid 8, all Ring Self-intersection
+SELECT COUNT(*)                                      AS parcels,
+       COUNT(*) FILTER (WHERE NOT ST_IsValid(geom))  AS invalid
+FROM scratch.parcelsproduct
+WHERE NULLIF(btrim(tax_parid), '') IS NOT NULL;
+
+-- fix invalid geometries
+-- 2026-12-15: run, results below
+SELECT tax_parid,
+       ST_IsValidReason(geom)                                     AS reason,
+       GeometryType(ST_MakeValid(geom))                           AS made_valid_type,
+       round((ST_Area(geom) / 43560)::numeric, 3)                 AS acres_before,
+       round((ST_Area(ST_CollectionExtract(ST_MakeValid(geom), 3))
+              / 43560)::numeric, 3)                               AS acres_after,
+       gis_acres
+FROM scratch.parcelsproduct
+WHERE NULLIF(btrim(tax_parid), '') IS NOT NULL
+  AND ST_IsValidReason(geom) <> 'Valid Geometry';
+--  tax_parid |                          reason                           | made_valid_type | acres_before | acres_after |   gis_acres   
+-- -----------+-----------------------------------------------------------+-----------------+--------------+-------------+---------------
+--  022498    | Ring Self-intersection[2303073.69380797 866630.995932057] | MULTIPOLYGON    |       22.005 |      22.005 | 22.0100000000
+--  012494    | Ring Self-intersection[2337398.34333439 769953.294602811] | MULTIPOLYGON    |      146.361 |     146.361 | 146.360000000
+--  008835    | Ring Self-intersection[2283068.78303047 749762.572845221] | MULTIPOLYGON    |        1.255 |       1.255 | 1.25000000000
+--  355486    | Ring Self-intersection[2311354.49975289 831279.136517808] | MULTIPOLYGON    |       43.435 |      43.435 | 43.4300000000
+--  028376    | Ring Self-intersection[2355770.44766621 801326.211843729] | MULTIPOLYGON    |        1.520 |       1.520 | 1.52000000000
+--  002313    | Ring Self-intersection[2290029.74942347 810450.1292914]   | MULTIPOLYGON    |       26.476 |      26.476 | 26.4800000000
+--  356829    | Ring Self-intersection[2257571.77267289 778545.708848387] | MULTIPOLYGON    |        1.008 |       1.008 | 1.01000000000
+--  356876    | Ring Self-intersection[2339432.27725863 822178.22230497]  | MULTIPOLYGON    |      135.818 |     135.818 | 135.820000000

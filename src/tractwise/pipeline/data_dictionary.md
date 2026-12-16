@@ -26,7 +26,7 @@
   cross-county parcels taxed by neighboring counties, plus slivers, deed gaps, unknown-owner
   pieces and recent plats awaiting tax accounts (checked in QGIS, 2026-12-13)
 - The 60 tax records with no polygon: mostly building-only accounts on leased land and
-  solar farm lease accounts (O-Other 46, D-Dwelling 6, V-Vacant 4, C-Commercial 3, E-Exempt 1)
+solar farm lease accounts (O-Other 46, D-Dwelling 6, V-Vacant 4, C-Commercial 3, E-Exempt 1)
 
 ### IDs
 - tax_parid: 6 digits with leading zeros, unique, same format as County Desk
@@ -94,6 +94,7 @@
 - PARCELSPRODUCT dates (saledate, datadate) load as real dates; text widths are DBF field widths
 - PARCELSPRODUCT: r_sqft, c_sqft and landwidth2 are whole numbers; r_story_ht has no values finer than tenths
 - status is blank, succeed_by has no successors and is_contain is 0 on all parcels: the county doesn't use them in the published file
+- 8 of 56,275 tax-linked polygons are invalid (ring self-intersection: 022498, 028376, 002313, 008835, 012494, 355486, 356829, 356876). ST_MakeValid repairs all 8 with no change in area; all match gis_acres
 
 ## Known limitations
 - A parcel straddling the county line appears in Nash data only as an unidentified piece.
@@ -146,6 +147,7 @@
 - gis_parid = '000000' → NULL
 - salecode → sale_code (int, split_part(salecode, '-', 1)::int) in sales; labels live in sale_codes. ? → NULL
 - saledate 1900-01-01 → NULL; saledate > load date → NULL
+- Invalid geometries: ST_Multi(ST_CollectionExtract(ST_MakeValid(geom), 3)); valid shapes are left unchanged
 
 ## Open questions
 - Stretch: include code 2 sales through deed grouping?
